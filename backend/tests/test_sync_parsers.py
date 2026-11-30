@@ -518,6 +518,48 @@ def test_personal_records_replace_the_set() -> None:
     assert run_parser(p.parse_personal_records, None, "self", None) == []
 
 
+def test_personal_records_extended_types_and_weight_units() -> None:
+    payload = [
+        {"id": 1, "typeId": 9, "value": 2450.0},
+        {"id": 2, "typeId": 10, "value": 310.5},
+        {"id": 3, "typeId": 11, "value": 3600.0},
+        {"id": 4, "typeId": 15, "value": 14.0},
+        {"id": 5, "typeId": 16, "value": 1.0},
+        {"id": 6, "typeId": 17, "value": 2500.0},
+        {"id": 7, "typeId": 18, "value": 82.4},
+        {"id": 8, "typeId": 27, "value": 10800.0},
+        {"id": 9, "typeId": 30, "value": 100000.0},
+        {"id": 10, "typeId": 31, "value": 120500.0},
+        {"id": 11, "typeId": 33, "value": 4500.0},
+        {"id": 12, "typeId": 44, "value": 15000.0},
+        {"id": 13, "typeId": 50, "value": 32500.0},
+    ]
+    ops = run_parser(p.parse_personal_records, None, "self", payload)
+    prs = {r["record_id"]: r for r in rows(ops, m.PersonalRecord)}
+    assert {k: v["type_key"] for k, v in prs.items()} == {
+        1: "ride_biggest_climb",
+        2: "ride_max_power_20min",
+        3: "ride_40k",
+        4: "longest_step_streak",
+        5: "current_step_streak",
+        6: "longest_swim",
+        7: "swim_100m",
+        8: "most_active_seconds_day",
+        9: "strength_squat",
+        10: "strength_deadlift",
+        11: "most_pushes_day",
+        12: "longest_wheelchair_push",
+        13: "strength_dumbbell_bench_press",
+    }
+    # Strength max-rep PRs arrive from Garmin in grams and are stored in SI kg.
+    assert prs[9]["value"] == 100.0
+    assert prs[10]["value"] == 120.5
+    assert prs[13]["value"] == 32.5
+    # Non-weight PR values are kept as-is.
+    assert prs[1]["value"] == 2450.0
+    assert prs[2]["value"] == 310.5
+
+
 def test_badges_and_goals() -> None:
     badges = rows(run_parser(p.parse_badges, "get_earned_badges", "self"), m.Badge)
     assert badges[0] == {

@@ -102,7 +102,8 @@ export function curveDisplay(
   };
 }
 
-export type PrKind = "time" | "distance" | "elevation" | "power" | "steps" | "days" | "number";
+export type PrKind =
+  "time" | "distance" | "elevation" | "power" | "steps" | "pushes" | "days" | "weight" | "number";
 
 const DISTANCE_TOKENS: Record<string, [number, string]> = {
   "400m": [400, "400 m"],
@@ -128,6 +129,8 @@ const SPORT_WORDS: Record<string, string> = {
   swimming: "swim",
   walk: "walk",
   walking: "walk",
+  strength: "strength",
+  wheelchair: "other",
 };
 
 /** Interpret a Garmin personal-record type key (e.g. run_5k, longest_ride, most_steps_day). */
@@ -138,15 +141,19 @@ export function prInfo(typeKey: string): {
   distance: number | null;
 } {
   const k = typeKey.toLowerCase();
-  const longest = k.match(/^longest_([a-z]+)$/);
-  if (longest) {
-    const sport = SPORT_WORDS[longest[1]!] ?? null;
-    return { label: `Longest ${sport ?? longest[1]}`, kind: "distance", sport, distance: null };
-  }
   const sentence = (s: string) => {
     const t = titleCase(s).toLowerCase();
     return t.charAt(0).toUpperCase() + t.slice(1);
   };
+  const longest = k.match(/^longest_([a-z_]+)$/);
+  if (longest && !k.includes("streak")) {
+    const raw = longest[1]!;
+    const sport = SPORT_WORDS[raw] ?? (raw.includes("wheelchair") ? "other" : null);
+    const tail = sport && SPORT_WORDS[raw] ? sport : titleCase(raw).toLowerCase();
+    return { label: `Longest ${tail}`, kind: "distance", sport, distance: null };
+  }
+  if (k === "most_active_seconds_day")
+    return { label: "Most active time in a day", kind: "time", sport: "walk", distance: null };
   if (k.includes("steps"))
     return {
       label: sentence(k.replace(/_(day|week|month)$/, "_in_a_$1")),
@@ -154,15 +161,39 @@ export function prInfo(typeKey: string): {
       sport: "walk",
       distance: null,
     };
-  if (/ascent|climb|elevation/.test(k))
-    return { label: sentence(k), kind: "elevation", sport: null, distance: null };
+  if (k.includes("pushes"))
+    return {
+      label: sentence(k.replace(/_(day|week|month)$/, "_in_a_$1")),
+      kind: "pushes",
+      sport: "other",
+      distance: null,
+    };
+  if (/ascent|climb|elevation/.test(k)) {
+    const prefix = k.match(/^([a-z]+)_/)?.[1];
+    const sport = prefix && SPORT_WORDS[prefix] ? SPORT_WORDS[prefix]! : null;
+    const stripped = sport ? k.slice(prefix!.length + 1) : k;
+    return { label: sentence(stripped), kind: "elevation", sport, distance: null };
+  }
+  if (k === "ride_max_power_20min")
+    return { label: "Max avg power (20 min)", kind: "power", sport: "ride", distance: null };
   if (k.includes("power"))
     return { label: sentence(k), kind: "power", sport: "ride", distance: null };
-  if (k.includes("streak"))
-    return { label: sentence(k), kind: "days", sport: null, distance: null };
+  if (k.includes("streak")) {
+    const sport = k.includes("step") ? "walk" : k.includes("push") ? "other" : null;
+    return { label: sentence(k), kind: "days", sport, distance: null };
+  }
+  if (k.startsWith("strength_")) {
+    return {
+      label: sentence(k.slice("strength_".length)),
+      kind: "weight",
+      sport: "strength",
+      distance: null,
+    };
+  }
   const timed = k.match(/^([a-z]+)_(.+)$/);
   if (timed && SPORT_WORDS[timed[1]!]) {
-    const sport = SPORT_WORDS[timed[1]!]!;
+    const sportKey = timed[1]!;
+    const sport = SPORT_WORDS[sportKey]!;
     const token = DISTANCE_TOKENS[timed[2]!];
     const parsed = timed[2]!.match(/^(\d+(?:\.\d+)?)(m|k|km|y|yd|mi)$/);
     const distance = token
@@ -176,7 +207,8 @@ export function prInfo(typeKey: string): {
             >
           )[parsed[2]!]!
         : null;
-    const name = token?.[1] ?? (parsed ? `${parsed[1]} ${parsed[2]}` : titleCase(timed[2]));
+    const baseName = token?.[1] ?? (parsed ? `${parsed[1]} ${parsed[2]}` : titleCase(timed[2]!));
+    const name = sportKey === "wheelchair" ? `Wheelchair ${baseName.toLowerCase()}` : baseName;
     return { label: name, kind: "time", sport, distance };
   }
   return { label: sentence(k), kind: "number", sport: null, distance: null };

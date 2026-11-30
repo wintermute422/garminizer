@@ -24,9 +24,10 @@ from garminizer.sync.parsers.common import (
     ts_utc,
 )
 
-# Garmin personal-record type ids whose meaning is documented (library docstring and the
-# Connect web app); unknown ids are kept as pr_type_<id>.
-PR_TYPES = {
+# Garmin personal-record type ids from Connect's personalrecordtype/prtypes catalog;
+# unknown ids are kept as pr_type_<id>.
+PR_TYPES: dict[int, str] = {
+    # Running
     1: "run_1k",
     2: "run_mile",
     3: "run_5k",
@@ -34,11 +35,59 @@ PR_TYPES = {
     5: "run_half_marathon",
     6: "run_marathon",
     7: "longest_run",
+    # Cycling
     8: "longest_ride",
+    9: "ride_biggest_climb",
+    10: "ride_max_power_20min",
+    11: "ride_40k",
+    # Steps & daily activity
     12: "most_steps_day",
     13: "most_steps_week",
     14: "most_steps_month",
+    15: "longest_step_streak",
+    16: "current_step_streak",
+    # Pool swimming
+    17: "longest_swim",
+    18: "swim_100m",
+    19: "swim_100yd",
+    20: "swim_400m",
+    21: "swim_500yd",
+    22: "swim_750m",
+    23: "swim_1000m",
+    24: "swim_1000yd",
+    25: "swim_1500m",
+    26: "swim_1650yd",
+    27: "most_active_seconds_day",
+    # Strength max-rep weight (Garmin reports grams; converted to kg in parse_personal_records)
+    28: "strength_bench_press",
+    29: "strength_overhead_press",
+    30: "strength_squat",
+    31: "strength_deadlift",
+    32: "strength_row",
+    # Wheelchair
+    33: "most_pushes_day",
+    34: "most_pushes_week",
+    35: "most_pushes_month",
+    36: "longest_push_streak",
+    37: "current_push_streak",
+    38: "wheelchair_1k",
+    39: "wheelchair_mile",
+    40: "wheelchair_5k",
+    41: "wheelchair_10k",
+    42: "wheelchair_half_marathon",
+    43: "wheelchair_marathon",
+    44: "longest_wheelchair_push",
+    # Strength (continued)
+    45: "strength_barbell_biceps_curl",
+    46: "strength_dumbbell_squat",
+    47: "strength_dumbbell_row",
+    48: "strength_dumbbell_deadlift",
+    49: "strength_dumbbell_biceps_curl",
+    50: "strength_dumbbell_bench_press",
+    51: "strength_overhead_dumbbell_press",
 }
+
+_WEIGHT_PR_IDS: frozenset[int] = frozenset({28, 29, 30, 31, 32, 45, 46, 47, 48, 49, 50, 51})
 
 
 def _reading(value: Any) -> float | None:
@@ -118,6 +167,8 @@ def parse_personal_records(payload: Any, ctx: ParseContext) -> list[RowOp]:
         )
         if record_id is None or type_id is None or value is None:
             continue
+        if type_id in _WEIGHT_PR_IDS:
+            value = round(value / 1000.0, 2)
         rows.append(
             {
                 "record_id": record_id,

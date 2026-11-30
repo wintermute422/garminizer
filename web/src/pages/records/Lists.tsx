@@ -18,6 +18,7 @@ import {
   fmtPace,
   fmtSpeed,
   fmtTimeDelta,
+  fmtWeight,
   teLabel,
   type UnitSystem,
 } from "@/lib/format";
@@ -462,8 +463,15 @@ function prValue(
       return { main: `${fmtNumber(p.value)} W`, sub: null };
     case "steps":
       return { main: fmtNumber(p.value), sub: "steps" };
+    case "pushes":
+      return { main: fmtNumber(p.value), sub: "pushes" };
     case "days":
-      return { main: `${fmtNumber(p.value)} days`, sub: null };
+      return {
+        main: `${fmtNumber(p.value)} ${p.value === 1 ? "day" : "days"}`,
+        sub: null,
+      };
+    case "weight":
+      return { main: fmtWeight(p.value, units), sub: null };
     default:
       return { main: fmtNumber(p.value, Number.isInteger(p.value) ? 0 : 1), sub: null };
   }
@@ -498,7 +506,7 @@ export function PersonalCard() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">
                       {info.label}
-                      {info.sport && info.kind === "time" && (
+                      {info.sport && info.sport !== "other" && info.kind === "time" && (
                         <span className="font-normal text-ink-3">
                           {" "}
                           · {sportLabel(info.sport).toLowerCase()}
