@@ -13,7 +13,7 @@ COPY web/ ./
 RUN pnpm run build
 
 # ---- app: Python runtime + PostgreSQL 17 client (pg_dump/pg_restore for backups) -------
-FROM python:3.12-slim AS app
+FROM python:3.15-slim AS app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
