@@ -11,6 +11,11 @@ All notable changes to Garminizer are listed here. The format follows
 - Windows installer (`install.ps1`, or `install.cmd` to double-click): installs or updates the
   latest release with Docker Desktop, without git, Python or an image build.
 
+### Fixed
+- When Garmin changes an account value that it repeats in every activity of the activity list
+  (role list, profile picture), the sync no longer re-downloads every activity's details. That
+  run took about two hours and blocked the hourly sync, so new weigh-ins did not arrive.
+
 ## [0.1.0] - 2026-11-16
 
 First public release.
