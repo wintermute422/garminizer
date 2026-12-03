@@ -7,6 +7,8 @@ All notable changes to Garminizer are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 - Windows installer (`install.ps1`, or `install.cmd` to double-click): installs or updates the
   latest release with Docker Desktop, without git, Python or an image build.
@@ -52,4 +54,5 @@ First public release.
   password-protected access from your network.
 - Demo stack with two years of a synthetic athlete, no Garmin account needed.
 
+[0.2.0]: https://github.com/wintermute422/garminizer/releases/tag/v0.2.0
 [0.1.0]: https://github.com/wintermute422/garminizer/releases/tag/v0.1.0
