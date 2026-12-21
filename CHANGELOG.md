@@ -7,6 +7,11 @@ All notable changes to Garminizer are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Virtual rides and runs (trainer apps such as Tacx or Zwift) no longer appear on the map, among
+  the favourite start places or in the explorer tiles: their GPS track is the simulated course
+  (say, a lake in Japan), not a place you have been. The activity page still shows the course.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

@@ -13,6 +13,7 @@ from typing import Annotated, Any
 from fastapi import Depends
 
 from garminizer.api.deps import RangeDep, SportDep
+from garminizer.sports import VIRTUAL_PREFIX
 
 SUMMARY_COLUMNS = """
     a.activity_id, a.name, a.sport_type, a.sport_group, a.start_time_utc, a.start_time_local,
@@ -60,6 +61,12 @@ def sport_only(sport: str | None, alias: str = "a") -> tuple[str, dict[str, Any]
         return "", {}
     p = f"{alias}." if alias else ""
     return f" AND {p}sport_group = :sport", {"sport": sport}
+
+
+def real_places_only(alias: str = "a") -> str:
+    """Leave out virtual activities: their GPS shows a simulated course, not a visited place."""
+    p = f"{alias}." if alias else ""
+    return f" AND {p}sport_type NOT LIKE '{VIRTUAL_PREFIX}%'"
 
 
 def activity_filter(rng: RangeDep, sport: SportDep) -> ActivityFilter:

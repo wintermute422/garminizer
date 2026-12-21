@@ -158,3 +158,31 @@ def test_places_cluster_start_points(client: TestClient, sql: Session) -> None:
     assert client.get("/api/map/places").json() == places  # deterministic
     walks = client.get("/api/map/places", params={"sport": "walk"}).json()
     assert 0 < sum(p["activities"] for p in walks) < n
+
+
+def test_virtual_activities_are_not_on_the_map(client: TestClient, sql: Session) -> None:
+    """A trainer app's simulated course (virtual_ride / virtual_run) is no visited place."""
+    before_tracks = client.get("/api/map/tracks").json()
+    before_places = client.get("/api/map/places").json()
+    aid, sport_type = sql.execute(
+        text(
+            "SELECT a.activity_id, a.sport_type FROM garmin.activity a "
+            "JOIN garmin.activity_track t USING (activity_id) "
+            "WHERE a.start_lat IS NOT NULL AND a.start_time_local >= :a "
+            "ORDER BY a.start_time_utc DESC LIMIT 1"
+        ),
+        {"a": RANGE_START},
+    ).one()
+    flip = text("UPDATE garmin.activity SET sport_type = :t WHERE activity_id = :id")
+    try:
+        sql.execute(flip, {"t": "virtual_run", "id": aid})
+        sql.commit()
+        tracks = client.get("/api/map/tracks").json()
+        places = client.get("/api/map/places").json()
+    finally:
+        sql.execute(flip, {"t": sport_type, "id": aid})
+        sql.commit()
+    assert aid in {t["activity_id"] for t in before_tracks}
+    assert {t["activity_id"] for t in tracks} == {t["activity_id"] for t in before_tracks} - {aid}
+    assert sum(p["activities"] for p in places) == sum(p["activities"] for p in before_places) - 1
+    assert client.get("/api/map/tracks").json() == before_tracks
