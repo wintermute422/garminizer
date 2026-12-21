@@ -47,7 +47,7 @@ class Food:
     liquid: bool = False
 
     def macros(self) -> np.ndarray[Any, Any]:
-        return np.array([self.protein, self.carbs, self.fat]) / 100.0
+        return np.array([self.protein / 100.0, self.carbs / 100.0, self.fat / 100.0])
 
 
 def _f(

@@ -261,7 +261,8 @@ def refresh_daily_load(session: Session, p: AthleteParams, today: date) -> int:
     session.execute(delete(m.DailyLoad))
     if not rows:
         return 0
-    by_day = {r[0]: (float(r[1]), float(r[2]), int(r[3])) for r in rows}
+    # coalesce(..., 0) is never NULL; "or 0" only tells the type checker so.
+    by_day = {r[0]: (float(r[1] or 0), float(r[2] or 0), int(r[3])) for r in rows}
     first = min(by_day)
     last = max([*by_day, today])
     days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
