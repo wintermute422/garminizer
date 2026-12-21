@@ -15,6 +15,7 @@ from garminizer import models as m
 from garminizer.analytics import load, pipeline
 from garminizer.db import SCHEMA, migrate
 from garminizer.demo.seed import seed_demo
+from garminizer.sports import is_virtual
 from tests.conftest import create_fresh_database
 
 END = date(2026, 5, 31)
@@ -105,3 +106,45 @@ def test_views_agree_with_base_tables(session: Session) -> None:
         text(f"SELECT count(*) FROM (SELECT DISTINCT zoom, x, y FROM {SCHEMA}.activity_tile) t")
     ).scalar()
     assert tiles == distinct
+
+
+def test_is_virtual() -> None:
+    assert is_virtual("virtual_ride")
+    assert is_virtual("Virtual_Run")
+    assert not is_virtual("cycling")
+    assert not is_virtual("indoor_cycling")
+    assert not is_virtual(None)
+    assert not is_virtual("")
+
+
+def test_virtual_activity_keeps_track_but_visits_no_tiles(session: Session) -> None:
+    """A trainer app's simulated course (Tacx, Zwift) is no place the athlete has been."""
+    activity = session.scalars(
+        select(m.Activity)
+        .join(m.ActivityTile, m.ActivityTile.activity_id == m.Activity.activity_id)
+        .limit(1)
+    ).first()
+    assert activity is not None
+    aid, sport_type = activity.activity_id, activity.sport_type
+    params = pipeline.AthleteParams.from_db(session)
+
+    def tiles() -> int:
+        return int(
+            session.scalar(
+                select(func.count())
+                .select_from(m.ActivityTile)
+                .where(m.ActivityTile.activity_id == aid)
+            )
+            or 0
+        )
+
+    try:
+        activity.sport_type = "virtual_ride"
+        pipeline.process_activity(session, activity, params, pipeline.PipelineReport())
+        assert session.get(m.ActivityTrack, aid) is not None
+        assert tiles() == 0
+    finally:
+        activity.sport_type = sport_type
+        pipeline.process_activity(session, activity, params, pipeline.PipelineReport())
+        session.commit()
+    assert tiles() > 0

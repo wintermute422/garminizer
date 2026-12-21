@@ -107,6 +107,36 @@ def test_0005_fills_activity_bmr_calories_from_raw_payloads() -> None:
     ]
 
 
+def test_0006_drops_explorer_tiles_of_virtual_activities() -> None:
+    """A Tacx/Zwift course is no visited place: its tiles go, real rides keep theirs."""
+    url = create_fresh_database("_migrations_0006")
+    migrate.upgrade(url, "0005")
+    engine = create_engine(url, poolclass=NullPool)
+    act = (
+        f"INSERT INTO {SCHEMA}.activity (activity_id, sport_type, sport_group, start_time_utc, "
+        "start_time_local) VALUES "
+        "(1, 'virtual_ride', 'ride', '2024-05-01T07:00Z', '2024-05-01T09:00'), "
+        "(2, 'cycling', 'ride', '2024-05-02T07:00Z', '2024-05-02T09:00'), "
+        "(3, 'virtual_run', 'run', '2024-05-03T07:00Z', '2024-05-03T09:00')"
+    )
+    tiles = (
+        f"INSERT INTO {SCHEMA}.activity_tile (activity_id, zoom, x, y) VALUES "
+        "(1, 14, 10, 10), (1, 14, 10, 11), (2, 14, 10, 10), (3, 14, 20, 20)"
+    )
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(act))
+            conn.execute(text(tiles))
+        migrate.upgrade(url)
+        with engine.connect() as conn:
+            got = conn.execute(
+                text(f"SELECT activity_id, x, y FROM {SCHEMA}.activity_tile ORDER BY 1, 2, 3")
+            ).all()
+    finally:
+        engine.dispose()
+    assert [tuple(r) for r in got] == [(2, 10, 10)]
+
+
 def test_models_match_migrations(db_url: str) -> None:
     """Autogenerate against the migrated DB must find nothing to change."""
     engine = create_engine(db_url, poolclass=NullPool)

@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from garminizer import models as m
 from garminizer.analytics import FloatArray, curves, geo, load, physio, series
-from garminizer.sports import DISTANCE_GROUPS
+from garminizer.sports import DISTANCE_GROUPS, is_virtual
 
 ANALYTICS_VERSION = 1
 TILE_ZOOM = 14
@@ -229,6 +229,7 @@ def process_activity(
         track = _track(s["lat"], s["lon"])
         if track:
             rows[m.ActivityTrack] = [{"activity_id": aid, **track}]
+        if track and not is_virtual(activity.sport_type):  # simulated course: no visited tiles
             tiles = geo.tiles_for_track(s["lat"], s["lon"], TILE_ZOOM)
             rows[m.ActivityTile] = [
                 {"activity_id": aid, "zoom": TILE_ZOOM, "x": x, "y": y} for x, y in sorted(tiles)

@@ -95,6 +95,16 @@ def sport_group(type_key: str | None) -> str:
     return "other"
 
 
+# Virtual activities (trainer apps such as Tacx or Zwift: virtual_ride, virtual_run) carry the
+# GPS track of a simulated course somewhere in the world, not of a place the athlete visited.
+VIRTUAL_PREFIX = "virtual"
+
+
+def is_virtual(type_key: str | None) -> bool:
+    """True for a virtual activity, whose GPS points belong to a simulated course."""
+    return bool(type_key) and str(type_key).lower().startswith(VIRTUAL_PREFIX)
+
+
 # Sport groups whose activities cover a distance (pace/speed, distance curves).
 DISTANCE_GROUPS = frozenset({"run", "ride", "swim", "walk", "hike", "winter", "water"})
 # On foot: cadence is steps per minute, steps are counted.

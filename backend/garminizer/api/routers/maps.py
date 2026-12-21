@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 
 from garminizer.analytics.geo import cluster_places, max_cluster, max_square
 from garminizer.analytics.series import thin
-from garminizer.api.activity_sql import ActivityFilterDep
+from garminizer.api.activity_sql import ActivityFilterDep, real_places_only
 from garminizer.api.deps import SessionDep, rows
 from garminizer.api.schemas import Model
 
@@ -73,7 +73,7 @@ def tracks(
         SELECT a.activity_id, a.sport_group, a.name, a.start_time_local::date AS day,
                a.distance_m, t.points
         FROM garmin.activity a JOIN garmin.activity_track t USING (activity_id)
-        WHERE {where} ORDER BY a.start_time_utc
+        WHERE {where}{real_places_only()} ORDER BY a.start_time_utc
         """,  # noqa: S608 - where is built from constants, values are bound
         **params,
     )
@@ -115,7 +115,7 @@ def places(session: SessionDep, flt: ActivityFilterDep) -> list[MapPlace]:
         SELECT round(a.start_lat::numeric, 4)::float8 AS lat,
                round(a.start_lon::numeric, 4)::float8 AS lon, count(*) AS activities
         FROM garmin.activity a
-        WHERE {where} AND a.start_lat IS NOT NULL AND a.start_lon IS NOT NULL
+        WHERE {where}{real_places_only()} AND a.start_lat IS NOT NULL AND a.start_lon IS NOT NULL
         GROUP BY 1, 2
         """,  # noqa: S608 - where is built from constants, values are bound
         **params,
