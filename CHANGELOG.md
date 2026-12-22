@@ -7,6 +7,10 @@ All notable changes to Garminizer are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- CI and the release workflow run on Python 3.15, the version the container image ships with.
+  Python 3.12 stays the minimum supported version.
+
 ### Fixed
 - Virtual rides and runs (trainer apps such as Tacx or Zwift) no longer appear on the map, among
   the favourite start places or in the explorer tiles: their GPS track is the simulated course

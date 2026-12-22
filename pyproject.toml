@@ -13,6 +13,7 @@ authors = [{ name = "Garminizer contributors" }]
 keywords = ["garmin", "garmin-connect", "fitness", "dashboard", "postgresql", "self-hosted"]
 classifiers = [
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.15",
   "Framework :: FastAPI",
   "Operating System :: OS Independent",
 ]
